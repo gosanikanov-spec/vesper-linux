@@ -8,6 +8,16 @@ case $1 in
         # graphics drivers are looked up in /run/opengl-driver by Nix-built programs
         ln -sfn "$VD" /run/opengl-driver
         echo > /proc/sys/kernel/hotplug 2>/dev/null
+        # nixpkgs' eudev keeps its stock rules in <out>/var/lib/udev/rules.d,
+        # which its udevd does not search outside NixOS: link them (and the
+        # rules of the other desktop packages) into /run/udev/rules.d.
+        eudev=$(dirname "$(dirname "$(readlink -f "$VD/bin/udevd")")")
+        mkdir -p /run/udev/rules.d
+        for f in "$eudev"/var/lib/udev/rules.d/*.rules "$VD"/lib/udev/rules.d/*.rules; do
+            [ -e "$f" ] && ln -sf "$f" /run/udev/rules.d/
+        done
+        mkdir -p /etc/udev
+        [ /etc/udev/hwdb.bin -nt "$VD" ] || "$VD/bin/udevadm" hwdb --update 2>/dev/null
         daemon_start udevd "$VD/bin/udevd"
         sleep 0.2
         "$VD/bin/udevadm" trigger --action=add --type=subsystems

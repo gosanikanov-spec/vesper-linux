@@ -75,7 +75,6 @@ Run it again at any time to update the desktop to the latest nixpkgs.
 | `SUPER + Shift + 1..9`  | move window to workspace        |
 | `SUPER + arrows`        | move focus                      |
 | `SUPER + Shift + arrows`| swap windows                    |
-| `SUPER + -` / `SUPER + =` | shrink / grow window          |
 | `SUPER + Tab`           | next workspace                  |
 | `SUPER + Escape`        | lock screen                     |
 | `SUPER + Shift + Escape`| exit Hyprland                   |
@@ -83,4 +82,6 @@ Run it again at any time to update the desktop to the latest nixpkgs.
 | `SUPER + K`             | show all key bindings           |
 | `Print` / `Shift+Print` | screenshot region / full screen |
 
-Configs live in `~/.config/{hypr,waybar,wofi,mako,alacritty}`.
+Configs live in `~/.config/{hypr,waybar,wofi,mako,alacritty}`. Hyprland 0.57+
+is configured in Lua: `~/.config/hypr/hyprland.lua`. Check it with
+`Hyprland --verify-config`.

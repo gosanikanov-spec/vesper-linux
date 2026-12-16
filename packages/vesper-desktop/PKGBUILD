@@ -1,6 +1,6 @@
 pkgname=vesper-desktop
 pkgver=1.0
-pkgrel=1
+pkgrel=4
 pkgdesc='Vesper Hyprland desktop: Tokyo Night themed (Omarchy-style) configs, session services and the Nix-based installer'
 arch=(any)
 license=(GPL-3.0-or-later LGPL-3.0-only)

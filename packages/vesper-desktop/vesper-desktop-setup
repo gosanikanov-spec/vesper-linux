@@ -6,6 +6,8 @@ set -euo pipefail
 PROFILE=/nix/var/nix/profiles/vesper-desktop
 EXPR=/usr/share/vesper-desktop/desktop.nix
 nixpkgs_arg=()
+store_path=
+from=
 
 msg() { printf '\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
 die() { printf '\033[1;31m==> ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -13,7 +15,17 @@ die() { printf '\033[1;31m==> ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 while (( $# )); do
     case $1 in
         --nixpkgs) nixpkgs_arg=(--arg nixpkgs "$2"); shift 2 ;;
-        -h|--help) echo "usage: vesper-desktop-setup [--nixpkgs <nix expression for a nixpkgs source>]"; exit 0 ;;
+        --store-path) store_path=$2; shift 2 ;;
+        --from) from=$2; shift 2 ;;
+        -h|--help) cat <<USAGE
+usage: vesper-desktop-setup [options]
+
+  --nixpkgs <expr>      nixpkgs source to build the desktop from (default: nixos-unstable)
+  --store-path <path>   install an already built desktop environment (a /nix/store path)
+  --from <url>          binary cache to copy --store-path from, e.g. file:///mnt/cache
+                        (for offline installs; signatures are not checked)
+USAGE
+            exit 0 ;;
         *) die "unknown option: $1" ;;
     esac
 done
@@ -23,8 +35,16 @@ done
 . /etc/profile.d/nix.sh
 svc status nix-daemon >/dev/null || svc start nix-daemon
 
-msg "Fetching Hyprland and the desktop components through Nix (this downloads ~1.5 GiB)"
-nix-env -p "$PROFILE" -f "$EXPR" "${nixpkgs_arg[@]}" -i --remove-all
+if [[ $store_path ]]; then
+    if [[ $from ]]; then
+        msg "Copying the desktop environment from $from"
+        nix copy --no-check-sigs --from "$from" "$store_path"
+    fi
+    nix-env -p "$PROFILE" --set "$store_path"
+else
+    msg "Fetching Hyprland and the desktop components through Nix (downloads ~850 MiB)"
+    nix-env -p "$PROFILE" -f "$EXPR" "${nixpkgs_arg[@]}" -i --remove-all
+fi
 
 msg "Configuring session services (udev, seatd)"
 sed -i 's/^DEVICE_MANAGER=.*/DEVICE_MANAGER="udev"/' /etc/rc.conf
