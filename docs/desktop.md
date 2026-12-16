@@ -6,6 +6,10 @@ the familiar `SUPER` key bindings. The configs are Vesper's own. The wallpaper i
 *Darkest Hour* by Risto Saukonpää, from KDE's plasma-workspace-wallpapers
 (LGPL-3.0).
 
+![Vesper Hyprland desktop in QEMU](screenshots/hyprland-desktop.png)
+
+*Hyprland 0.57 on Vesper in QEMU (software rendering via llvmpipe).*
+
 ## Why Nix?
 
 Vesper's base system is a small, static, musl-based userland. A modern Wayland
