@@ -1,0 +1,11 @@
+#!/bin/sh
+# mdev: busybox device manager - coldplugs /dev, then follows kernel uevents
+. /usr/lib/vesper/rc.functions
+case $1 in
+    start)
+        mdev -s
+        daemon_start mdev /usr/bin/mdev -df && ok "Started device manager (mdev)" ;;
+    stop) daemon_stop mdev ;;
+    restart) "$0" stop; "$0" start ;;
+    status) daemon_status mdev ;;
+esac

@@ -1,0 +1,17 @@
+pkgname=vesper-install-scripts
+pkgver=1.0
+pkgrel=1
+pkgdesc='Scripts to aid in installing Vesper Linux (pacstrap, genfstab, vesper-chroot)'
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(bash pacman util-linux)
+provides=(arch-install-scripts)
+source=(common.sh pacstrap genfstab vesper-chroot)
+sha256sums=(SKIP SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 common.sh "$pkgdir/usr/lib/vesper/install-common.sh"
+  local s
+  for s in pacstrap genfstab vesper-chroot; do install -Dm755 $s "$pkgdir/usr/bin/$s"; done
+  ln -s vesper-chroot "$pkgdir/usr/bin/arch-chroot"
+}

@@ -1,0 +1,31 @@
+pkgname=pacman
+pkgver=7.1.0
+pkgrel=1
+pkgdesc='A library-based package manager with dependency support'
+arch=(x86_64)
+url='https://www.archlinux.org/pacman/'
+license=(GPL-2.0-or-later)
+depends=(bash curl libarchive openssl xz zstd)
+backup=(etc/pacman.conf etc/makepkg.conf etc/pacman.d/mirrorlist)
+source=("pacman-$pkgver.tar.xz" pacman.conf mirrorlist)
+sha256sums=('530e50d7edbb2a22581c6d6707d2113240276c1bec4ee39a99488e1243c32171' SKIP SKIP)
+
+build() {
+  cd pacman-$pkgver
+  # meson needs the static flavour of every dependency's link line
+  meson setup build --prefix=/usr --sysconfdir=/etc --localstatedir=/var --buildtype=plain \
+    -Dbuildstatic=true -Ddefault_library=static -Dprefer_static=true \
+    -Ddoc=disabled -Dgpgme=disabled -Di18n=false -Dcrypto=openssl -Dcurl=enabled \
+    -Dfile-seccomp=disabled -Dscriptlet-shell=/usr/bin/bash \
+    -Dpkg-ext=.pkg.tar.zst -Dsrc-ext=.src.tar.gz
+  meson compile -C build
+}
+
+package() {
+  cd pacman-$pkgver
+  meson install -C build --destdir "$pkgdir"
+  rm -rf "$pkgdir/usr/include" "$pkgdir/usr/lib/pkgconfig" "$pkgdir"/usr/lib/libalpm.a
+  install -Dm644 "$srcdir/pacman.conf" "$pkgdir/etc/pacman.conf"
+  install -Dm644 "$srcdir/mirrorlist" "$pkgdir/etc/pacman.d/mirrorlist"
+  install -dm755 "$pkgdir/var/lib/pacman" "$pkgdir/var/cache/pacman/pkg"
+}

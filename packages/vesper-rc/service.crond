@@ -1,0 +1,9 @@
+#!/bin/sh
+# crond: busybox cron daemon (crontabs in /etc/crontabs)
+. /usr/lib/vesper/rc.functions
+case $1 in
+    start) daemon_start crond /usr/bin/crond -f -c /etc/crontabs && ok "Started crond" ;;
+    stop)  daemon_stop crond ;;
+    restart) "$0" stop; "$0" start ;;
+    status) daemon_status crond ;;
+esac

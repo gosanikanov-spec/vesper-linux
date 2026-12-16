@@ -1,0 +1,21 @@
+pkgname=xz
+pkgver=5.6.3
+pkgrel=1
+pkgdesc='Library and command line tools for XZ and LZMA compressed files'
+arch=(x86_64)
+url='https://tukaani.org/xz/'
+license=(0BSD)
+source=("xz-$pkgver.tar.xz")
+sha256sums=('db0590629b6f0fa36e74aea5f9731dc6f8df068ce7b7bafa45301832a5eebc3a')
+
+build() {
+  cd xz-$pkgver
+  ./configure --prefix=/usr --disable-shared --enable-static \
+    --disable-nls --disable-doc --disable-scripts
+  make
+}
+
+package() {
+  cd xz-$pkgver
+  make DESTDIR="$pkgdir" install
+}

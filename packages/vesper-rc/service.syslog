@@ -1,0 +1,10 @@
+#!/bin/sh
+# syslog: busybox syslogd + klogd, logging to /var/log/messages
+. /usr/lib/vesper/rc.functions
+case $1 in
+    start) daemon_start syslogd /usr/bin/syslogd -n -s 2048 -b 4 &&
+           daemon_start klogd /usr/bin/klogd -n && ok "Started syslogd/klogd" ;;
+    stop)  daemon_stop klogd; daemon_stop syslogd ;;
+    restart) "$0" stop; "$0" start ;;
+    status) daemon_status syslogd ;;
+esac

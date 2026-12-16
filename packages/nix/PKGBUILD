@@ -1,0 +1,37 @@
+pkgname=nix
+pkgver=2.36.1
+pkgrel=1
+pkgdesc='The Nix package manager (multi-user, with nix-daemon), alongside pacman'
+arch=(x86_64)
+url='https://nixos.org/nix'
+license=(LGPL-2.1-or-later)
+depends=(bash busybox vesper-rc)
+backup=(etc/nix/nix.conf)
+install=nix.install
+options=(!strip !purge !zipman emptydirs)
+source=("nix-$pkgver-x86_64-linux.tar.xz" nix.conf nix.sh service.nix-daemon)
+sha256sums=('f2e2db957cdd61d1553e1080e984044413cf46c714ce06ba2e2cc9b84297e678' SKIP SKIP SKIP)
+noextract=("nix-$pkgver-x86_64-linux.tar.xz")
+
+# The official Nix release is a self-contained closure (with its own glibc,
+# curl, CA bundle, ...) under /nix/store, so it runs unchanged on Vesper's
+# musl userland. We ship that closure as a pacman package and register it with
+# Nix's own database in the install scriptlet.
+
+package() {
+  install -dm755 "$pkgdir/nix/store" "$pkgdir/usr/share/nix"
+  bsdtar -xf "$srcdir/nix-$pkgver-x86_64-linux.tar.xz" -C "$srcdir"
+  local d="$srcdir/nix-$pkgver-x86_64-linux"
+  cp -a "$d"/store/* "$pkgdir/nix/store/"
+  install -m644 "$d/.reginfo" "$pkgdir/usr/share/nix/reginfo"
+
+  # remember the store paths the scriptlet has to put in the default profile
+  local nixpath cacert
+  nixpath=$(sed -n 's|^readonly NIX_INSTALLED_NIX="\(.*\)"|\1|p' "$d/install-multi-user")
+  cacert=$(sed -n 's|^readonly NIX_INSTALLED_CACERT="\(.*\)"|\1|p' "$d/install-multi-user")
+  printf 'NIX_STORE_NIX=%s\nNIX_STORE_CACERT=%s\n' "$nixpath" "$cacert" > "$pkgdir/usr/share/nix/paths"
+
+  install -Dm644 "$srcdir/nix.conf" "$pkgdir/etc/nix/nix.conf"
+  install -Dm644 "$srcdir/nix.sh" "$pkgdir/etc/profile.d/nix.sh"
+  install -Dm755 "$srcdir/service.nix-daemon" "$pkgdir/usr/lib/vesper/services/nix-daemon"
+}

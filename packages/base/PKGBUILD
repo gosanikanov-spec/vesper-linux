@@ -1,0 +1,10 @@
+pkgname=base
+pkgver=1
+pkgrel=1
+pkgdesc='Minimal package set to define a basic Vesper Linux installation'
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(filesystem bash busybox util-linux e2fsprogs vesper-rc pacman
+         curl xz zstd libarchive ncurses openssl zlib)
+
+package() { :; }

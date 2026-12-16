@@ -1,0 +1,12 @@
+# /etc/inittab - live environment: root is logged in automatically, like the Arch ISO
+::sysinit:/etc/rc.d/rc.sysinit
+::wait:/etc/rc.d/rc.multi
+
+tty1::respawn:/usr/bin/agetty --autologin root --noclear tty1 linux
+tty2::respawn:/usr/bin/agetty --autologin root tty2 linux
+tty3::respawn:/usr/bin/agetty tty3 linux
+tty4::respawn:/usr/bin/agetty tty4 linux
+::respawn:/usr/lib/vesper/serial-getty ttyS0 --autologin root
+
+::ctrlaltdel:/usr/bin/reboot
+::shutdown:/etc/rc.d/rc.shutdown

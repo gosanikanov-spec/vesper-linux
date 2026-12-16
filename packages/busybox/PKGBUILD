@@ -1,0 +1,55 @@
+pkgname=busybox
+pkgver=1.37.0
+pkgrel=2
+pkgdesc='Core userland utilities (coreutils, findutils, grep, sed, awk, init, networking, ...)'
+arch=(x86_64)
+url='https://busybox.net'
+license=(GPL-2.0-only)
+source=("busybox-$pkgver.tar.bz2" simple.script)
+sha256sums=('3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4' SKIP)
+
+# Applets that are provided by full implementations in other Vesper packages
+# (bash, util-linux, e2fsprogs, dosfstools, xz, zstd, ...) are not linked, so the
+# packages never conflict. The list is taken from the build sysroot, which holds
+# every package built before busybox (see config/build-order).
+# ...plus applets whose names are taken by Vesper packages built after busybox
+_exclude=(svc svok svscan)
+
+_bbcfg() { sed -i "s|^# CONFIG_$1 is not set|CONFIG_$1=$2|; s|^CONFIG_$1=.*|CONFIG_$1=$2|" .config; }
+
+prepare() {
+  cd busybox-$pkgver
+  make HOSTCC=gcc defconfig >/dev/null
+  _bbcfg STATIC y
+  _bbcfg TC n                      # needs kernel CBQ headers removed in Linux 6.8+
+  _bbcfg FEATURE_DEFAULT_PASSWD_ALGO '"sha512"'
+  _bbcfg FEATURE_INSTALLER y
+  _bbcfg SHA1_HWACCEL n
+  _bbcfg SHA256_HWACCEL n
+  _bbcfg EXTRA_CFLAGS '""'
+  yes '' | make HOSTCC=gcc oldconfig >/dev/null
+}
+
+build() {
+  cd busybox-$pkgver
+  make HOSTCC=gcc CC="$CC" busybox
+}
+
+package() {
+  cd busybox-$pkgver
+  install -Dm755 busybox "$pkgdir/usr/bin/busybox"
+  local applet name
+  for applet in $(./busybox --list-full); do
+    name=${applet##*/}
+    [[ $name == busybox ]] && continue
+    [[ " ${_exclude[*]} " == *" $name "* ]] && continue
+    # owned by a real implementation from another package?
+    if [[ -e "$VESPER_SYSROOT/usr/bin/$name" && ! -L "$VESPER_SYSROOT/usr/bin/$name" ]] ||
+       [[ -L "$VESPER_SYSROOT/usr/bin/$name" && $(readlink "$VESPER_SYSROOT/usr/bin/$name") != busybox ]]; then
+      continue
+    fi
+    ln -sf busybox "$pkgdir/usr/bin/$name"
+  done
+  install -Dm755 "$srcdir/simple.script" "$pkgdir/usr/share/udhcpc/default.script"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

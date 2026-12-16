@@ -1,0 +1,11 @@
+#!/bin/sh
+# /etc/rc.d/rc.multi - start every enabled service (symlinks in /etc/rc.d/enabled)
+. /usr/lib/vesper/rc.functions
+for s in /etc/rc.d/enabled/*; do
+    [ -x "$s" ] || continue
+    name=${s##*/}
+    [ "$name" = mdev ] || [ "$name" = udev ] && continue   # started by rc.sysinit
+    "$s" start
+done
+[ -x /etc/rc.local ] && /etc/rc.local
+printf '\n'

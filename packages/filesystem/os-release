@@ -1,0 +1,9 @@
+NAME="Vesper Linux"
+PRETTY_NAME="Vesper Linux"
+ID=vesper
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;122;162;247"
+HOME_URL="https://github.com/gosanikanov-spec/vesper-linux"
+DOCUMENTATION_URL="https://github.com/gosanikanov-spec/vesper-linux/blob/main/docs/installation.md"
+LOGO=vesper-logo

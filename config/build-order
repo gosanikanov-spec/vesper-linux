@@ -1,0 +1,27 @@
+# Package build order (dependencies first). One package directory per line.
+# busybox must come after every package that provides "real" versions of its
+# applets (bash, util-linux, e2fsprogs, ...): it only links the applets that
+# no other package provides.
+musl
+linux-api-headers
+zlib
+xz
+zstd
+openssl
+curl
+libarchive
+ncurses
+bash
+util-linux
+e2fsprogs
+dosfstools
+nano
+pacman
+busybox
+linux
+filesystem
+vesper-rc
+vesper-install-scripts
+grub
+nix
+base

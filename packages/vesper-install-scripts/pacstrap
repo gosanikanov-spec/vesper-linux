@@ -1,0 +1,85 @@
+#!/bin/bash
+#
+# pacstrap - install packages into a new root (Vesper Linux)
+#
+shopt -s extglob
+. /usr/lib/vesper/install-common.sh
+
+hostcache=0
+copykeyring=1
+copymirrorlist=1
+copyrepo=1
+interactive=0
+pacmode=-Sy
+
+usage() {
+    cat <<EOF
+usage: ${0##*/} [options] root [packages...]
+
+  Options:
+    -C <config>    Use an alternate config file for pacman
+    -c             Use the package cache on the host, rather than the target
+    -G             Avoid copying the host's pacman keyring to the target
+    -M             Avoid copying the host's mirrorlist to the target
+    -R             Avoid copying the host's local repository (/srv/vesper) to the target
+    -i             Prompt for package confirmation when needed (run interactively)
+    -U             Use pacman -U to install packages
+    -h             Print this help message
+
+pacstrap installs packages to the specified new root directory. If no packages
+are given, pacstrap defaults to the "base" package.
+EOF
+}
+
+if [[ -z $1 || $1 = @(-h|--help) ]]; then usage; exit $(( $# ? 0 : 1 )); fi
+
+while getopts ':C:cGiMRU' flag; do
+    case $flag in
+        C) pacman_config=$OPTARG ;;
+        c) hostcache=1 ;;
+        i) interactive=1 ;;
+        G) copykeyring=0 ;;
+        M) copymirrorlist=0 ;;
+        R) copyrepo=0 ;;
+        U) pacmode=-U ;;
+        :) die "option '$OPTARG' requires an argument" ;;
+        ?) die "invalid option -- '$OPTARG'" ;;
+    esac
+done
+shift $(( OPTIND - 1 ))
+
+(( $# )) || die "No root directory specified"
+newroot=$1; shift
+pacman_args=("${@:-base}")
+(( EUID == 0 )) || die 'This script must be run with root privileges'
+valid_root "$newroot"
+
+(( interactive )) || pacman_args+=(--noconfirm)
+[[ $pacman_config ]] && pacman_args+=(--config="$pacman_config")
+(( hostcache )) || pacman_args+=(--cachedir="$newroot/var/cache/pacman/pkg")
+
+msg "Creating install root at $newroot"
+mkdir -m 0755 -p "$newroot"/var/{cache/pacman/pkg,lib/pacman,log} "$newroot"/{dev,run,etc/pacman.d}
+mkdir -m 1777 -p "$newroot"/tmp
+mkdir -m 0555 -p "$newroot"/{sys,proc}
+
+chroot_setup "$newroot" || die "failed to setup chroot $newroot"
+
+# Vesper ships its [core] repository on the install medium; carry it over so the
+# installed system can keep using pacman offline.
+if (( copyrepo )) && [[ -d /srv/vesper ]]; then
+    msg "Copying local package repository to $newroot/srv/vesper"
+    mkdir -p "$newroot/srv"
+    cp -a /srv/vesper "$newroot/srv/"
+fi
+
+msg "Installing packages to $newroot"
+if ! unshare --fork --pid pacman -r "$newroot" $pacmode "${pacman_args[@]}"; then
+    die 'Failed to install packages to new root'
+fi
+
+(( copymirrorlist )) && cp -a /etc/pacman.d/mirrorlist "$newroot/etc/pacman.d/"
+if (( copykeyring )) && [[ -d /etc/pacman.d/gnupg && ! -d $newroot/etc/pacman.d/gnupg ]]; then
+    cp -a /etc/pacman.d/gnupg "$newroot/etc/pacman.d/"
+fi
+msg "Installation into $newroot finished"

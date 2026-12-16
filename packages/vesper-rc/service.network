@@ -1,0 +1,24 @@
+#!/bin/sh
+# network: bring up every wired interface with DHCP (busybox udhcpc)
+. /usr/lib/vesper/rc.functions
+ifaces() {
+    for i in /sys/class/net/*; do
+        n=${i##*/}
+        [ "$n" = lo ] && continue
+        [ -d "$i/wireless" ] && continue
+        [ "$(cat "$i/type")" = 1 ] && echo "$n"
+    done
+}
+case $1 in
+    start)
+        for i in $(ifaces); do
+            ip link set "$i" up
+            udhcpc -b -S -i "$i" -p "/run/udhcpc.$i.pid" -x hostname:"$(hostname)" \
+                -s /usr/share/udhcpc/default.script >/dev/null 2>&1 &&
+                ok "Network: DHCP on $i" || fail "Network: DHCP on $i"
+        done ;;
+    stop)
+        for p in /run/udhcpc.*.pid; do [ -f "$p" ] && kill "$(cat "$p")" 2>/dev/null; rm -f "$p"; done ;;
+    restart) "$0" stop; "$0" start ;;
+    status) ls /run/udhcpc.*.pid >/dev/null 2>&1 ;;
+esac

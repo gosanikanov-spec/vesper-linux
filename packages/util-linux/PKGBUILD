@@ -1,0 +1,35 @@
+pkgname=util-linux
+pkgver=2.41.6
+pkgrel=1
+pkgdesc='Miscellaneous system utilities for Linux (lsblk, fdisk, cfdisk, mount, agetty, ...)'
+arch=(x86_64)
+url='https://github.com/util-linux/util-linux'
+license=(GPL-2.0-or-later)
+depends=(ncurses zlib)
+provides=(libblkid libuuid libmount libfdisk libsmartcols)
+source=("util-linux-$pkgver.tar.xz")
+sha256sums=('e596083744e746be7d2823b62b43f4418dd7bf56303b4dc09e6fe8112fe3d7ed')
+
+build() {
+  cd util-linux-$pkgver
+  # musl's <fcntl.h> lacks the openat2(2) RESOLVE_* flags; value from <linux/openat2.h>
+  export CFLAGS="$CFLAGS -DRESOLVE_NO_SYMLINKS=0x04"
+  ./configure --prefix=/usr --bindir=/usr/bin --sbindir=/usr/bin --libdir=/usr/lib \
+    --disable-shared --enable-static --disable-nls --without-python --without-systemd \
+    --without-udev --without-selinux --without-audit --without-cap-ng --without-libmagic \
+    --without-econf --with-ncursesw --without-tinfo \
+    --disable-login --disable-su --disable-runuser --disable-chfn-chsh --disable-newgrp \
+    --disable-sulogin --disable-nologin --disable-vipw --disable-liblastlog2 --disable-pam-lastlog2 \
+    --disable-lastlog2 --disable-pylibmount --disable-wall --disable-write --disable-kill \
+    --disable-makeinstall-chown --disable-makeinstall-setuid --disable-asciidoc --disable-poman \
+    --disable-bash-completion
+  make
+}
+
+package() {
+  cd util-linux-$pkgver
+  make DESTDIR="$pkgdir" install
+  # merged /usr: everything lives in /usr/bin
+  if [[ -d "$pkgdir/usr/sbin" ]]; then mv "$pkgdir"/usr/sbin/* "$pkgdir/usr/bin/"; rmdir "$pkgdir/usr/sbin"; fi
+  rm -rf "$pkgdir/usr/share/doc"
+}

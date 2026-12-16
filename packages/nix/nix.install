@@ -1,0 +1,45 @@
+_nix_setup() {
+  . /usr/share/nix/paths
+
+  # build users, as created by the official multi-user installer
+  grep -q '^nixbld:' /etc/group || addgroup -S -g 30000 nixbld
+  local i
+  for i in $(seq 1 32); do
+    grep -q "^nixbld$i:" /etc/passwd && continue
+    adduser -S -D -H -h /var/empty -s /usr/bin/false -G nixbld -u $((30000 + i)) \
+      -g "Nix build user $i" "nixbld$i"
+  done
+
+  mkdir -p /nix/var/nix/{gcroots,profiles/per-user,temproots,userpool,daemon-socket,db} /nix/var/log/nix/drvs
+  chmod 1775 /nix/store
+  chgrp nixbld /nix/store
+
+  # register the shipped closure in Nix's database and build the default profile
+  "$NIX_STORE_NIX/bin/nix-store" --load-db < /usr/share/nix/reginfo
+  "$NIX_STORE_NIX/bin/nix-env" -p /nix/var/nix/profiles/default -i "$NIX_STORE_NIX" >/dev/null
+  "$NIX_STORE_NIX/bin/nix-env" -p /nix/var/nix/profiles/default -i "$NIX_STORE_CACERT" >/dev/null
+  mkdir -p /root
+  ln -sfn /nix/var/nix/profiles/default /root/.nix-profile
+
+  [ -e /etc/rc.d/enabled/nix-daemon ] ||
+    ln -s /usr/lib/vesper/services/nix-daemon /etc/rc.d/enabled/nix-daemon
+}
+
+post_install() {
+  _nix_setup
+  echo ">>> Nix is ready. Start the daemon with 'svc start nix-daemon' (enabled at boot)."
+  echo ">>> Try: nix run nixpkgs#hello"
+}
+
+post_upgrade() {
+  _nix_setup
+}
+
+pre_remove() {
+  /usr/lib/vesper/services/nix-daemon stop 2>/dev/null
+  rm -f /etc/rc.d/enabled/nix-daemon
+}
+
+post_remove() {
+  echo ">>> Nix's state in /nix/var and any store paths it downloaded were left in place."
+}

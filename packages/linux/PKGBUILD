@@ -1,0 +1,34 @@
+pkgname=linux
+pkgver=6.18.68
+pkgrel=1
+pkgdesc='The Linux kernel (LTS) configured for Vesper Linux, all drivers built in'
+arch=(x86_64)
+url='https://www.kernel.org'
+license=(GPL-2.0-only)
+options=(!strip)
+source=("linux-$pkgver.tar.xz" config.vesper)
+sha256sums=('9d7f704852de64d324b3583de3c639762895dfb4a00ef788a7109ac6591e340b' SKIP)
+
+# The kernel uses no libc: build it with the plain host compiler, not vesper-cc.
+_kmake() { make CC=gcc HOSTCC=gcc LDFLAGS= KBUILD_BUILD_HOST=vesper KBUILD_BUILD_USER=builder "$@"; }
+
+prepare() {
+  cd linux-$pkgver
+  unset CFLAGS CXXFLAGS LDFLAGS
+  _kmake x86_64_defconfig
+  scripts/kconfig/merge_config.sh -m .config "$srcdir/config.vesper"
+  _kmake olddefconfig
+}
+
+build() {
+  cd linux-$pkgver
+  unset CFLAGS CXXFLAGS LDFLAGS
+  _kmake bzImage
+}
+
+package() {
+  cd linux-$pkgver
+  install -Dm644 arch/x86/boot/bzImage "$pkgdir/boot/vmlinuz-linux"
+  install -Dm644 .config "$pkgdir/usr/lib/modules/$(_kmake -s kernelrelease)/config"
+  install -Dm644 System.map "$pkgdir/usr/lib/modules/$(_kmake -s kernelrelease)/System.map"
+}

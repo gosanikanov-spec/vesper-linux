@@ -1,0 +1,28 @@
+pkgname=vesper-rc
+pkgver=1.0
+pkgrel=2
+pkgdesc='Vesper Linux init: busybox init, rc scripts and the svc service manager'
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(busybox util-linux)
+backup=(etc/inittab etc/rc.conf)
+install=vesper-rc.install
+source=(inittab rc.conf rc.sysinit rc.multi rc.shutdown rc.functions svc serial-getty
+        service.network service.syslog service.mdev service.crond)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 inittab "$pkgdir/etc/inittab"
+  install -Dm644 rc.conf "$pkgdir/etc/rc.conf"
+  install -Dm755 rc.sysinit "$pkgdir/etc/rc.d/rc.sysinit"
+  install -Dm755 rc.multi "$pkgdir/etc/rc.d/rc.multi"
+  install -Dm755 rc.shutdown "$pkgdir/etc/rc.d/rc.shutdown"
+  install -Dm644 rc.functions "$pkgdir/usr/lib/vesper/rc.functions"
+  install -Dm755 svc "$pkgdir/usr/bin/svc"
+  install -Dm755 serial-getty "$pkgdir/usr/lib/vesper/serial-getty"
+  local s
+  for s in network syslog mdev crond; do
+    install -Dm755 service.$s "$pkgdir/usr/lib/vesper/services/$s"
+  done
+  install -dm755 "$pkgdir/etc/rc.d/enabled" "$pkgdir/etc/crontabs"
+}

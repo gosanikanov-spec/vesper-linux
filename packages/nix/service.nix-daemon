@@ -1,0 +1,13 @@
+#!/bin/sh
+# nix-daemon: performs Nix builds on behalf of all users
+. /usr/lib/vesper/rc.functions
+DAEMON=/nix/var/nix/profiles/default/bin/nix-daemon
+case $1 in
+    start)
+        [ -x "$DAEMON" ] || { fail "nix-daemon: Nix is not set up"; exit 1; }
+        mkdir -p /nix/var/nix/daemon-socket
+        daemon_start nix-daemon "$DAEMON" && ok "Started nix-daemon" ;;
+    stop) daemon_stop nix-daemon ;;
+    restart) "$0" stop; sleep 1; "$0" start ;;
+    status) daemon_status nix-daemon ;;
+esac

@@ -1,0 +1,32 @@
+#!/bin/bash
+#
+# vesper-chroot (also installed as arch-chroot) - chroot into a new install
+# with the API filesystems mounted and DNS working
+#
+. /usr/lib/vesper/install-common.sh
+
+usage() {
+    cat <<EOF
+usage: ${0##*/} chroot-dir [command] [arguments...]
+
+    -h                  Print this help message
+
+If 'command' is unspecified, ${0##*/} will launch /bin/bash.
+EOF
+}
+
+[[ -z $1 || $1 == -h || $1 == --help ]] && { usage; exit $(( $# ? 0 : 1 )); }
+(( EUID == 0 )) || die 'This script must be run with root privileges'
+chrootdir=$1; shift
+valid_root "$chrootdir"
+
+chroot_setup "$chrootdir" || die "failed to setup chroot $chrootdir"
+
+# make DNS work inside the chroot
+if [[ -s /etc/resolv.conf ]]; then
+    [[ -e $chrootdir/etc/resolv.conf ]] || : > "$chrootdir/etc/resolv.conf"
+    mount --bind /etc/resolv.conf "$chrootdir/etc/resolv.conf" &&
+        CHROOT_ACTIVE_MOUNTS=("$chrootdir/etc/resolv.conf" "${CHROOT_ACTIVE_MOUNTS[@]}")
+fi
+
+SHELL=/bin/bash unshare --fork --pid chroot "$chrootdir" "${@:-/bin/bash}"

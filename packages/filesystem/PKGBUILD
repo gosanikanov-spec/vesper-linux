@@ -1,0 +1,45 @@
+pkgname=filesystem
+pkgver=2026.12
+pkgrel=1
+pkgdesc='Base Vesper Linux files: directory layout, users, groups and /etc defaults'
+arch=(any)
+license=(GPL-3.0-or-later)
+backup=(etc/fstab etc/group etc/gshadow etc/hosts etc/issue etc/motd etc/passwd etc/profile
+        etc/resolv.conf etc/shadow etc/shells etc/hostname etc/inputrc)
+source=(group gshadow passwd shadow fstab hosts issue motd os-release profile shells
+        locale.sh inputrc vesper-logo.txt)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+
+package() {
+  cd "$pkgdir"
+
+  # Arch-style merged /usr layout
+  install -dm755 boot dev etc/{profile.d,skel,ssl/certs} home mnt opt run srv \
+    usr/{bin,include,lib,share/{man,misc,licenses,vesper},src,local/{bin,etc,include,lib,share,src}} \
+    var/{cache,empty,lib/misc,local,log/old,opt,spool/mail} sys proc
+  install -dm555 proc sys
+  install -dm0750 root
+  install -dm1777 tmp var/tmp var/spool/mail
+  ln -s usr/bin bin
+  ln -s usr/bin sbin
+  ln -s usr/lib lib
+  ln -s usr/lib lib64
+  ln -s bin usr/sbin
+  ln -s lib usr/lib64
+  ln -s ../run var/run
+  ln -s ../run/lock var/lock
+
+  local f
+  for f in fstab group hosts issue motd passwd profile shells inputrc; do
+    install -m644 "$srcdir/$f" etc/$f
+  done
+  install -m600 "$srcdir/shadow" etc/shadow
+  install -m600 "$srcdir/gshadow" etc/gshadow
+  echo vesper > etc/hostname
+  : > etc/resolv.conf
+  install -m644 "$srcdir/os-release" usr/lib/os-release
+  ln -s ../usr/lib/os-release etc/os-release
+  ln -s ../proc/self/mounts etc/mtab
+  install -m644 "$srcdir/locale.sh" etc/profile.d/locale.sh
+  install -m644 "$srcdir/vesper-logo.txt" usr/share/vesper/logo.txt
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Spawn a login prompt on a serial console only if that port really exists.
+tty=$1; shift
+if [ -c "/dev/$tty" ] && stty -F "/dev/$tty" >/dev/null 2>&1; then
+    exec /usr/bin/agetty "$@" -L 115200 "$tty" vt100
+fi
+exec sleep 2147483647

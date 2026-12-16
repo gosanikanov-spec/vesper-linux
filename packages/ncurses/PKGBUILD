@@ -1,0 +1,33 @@
+pkgname=ncurses
+pkgver=6.6
+pkgrel=1
+pkgdesc='System V Release 4.0 curses emulation library'
+arch=(x86_64)
+url='https://invisible-island.net/ncurses/ncurses.html'
+license=(MIT-open-group)
+source=("ncurses-$pkgver.tar.gz")
+sha256sums=('355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11')
+
+build() {
+  cd ncurses-$pkgver
+  ./configure --prefix=/usr --mandir=/usr/share/man \
+    --without-shared --with-normal --without-debug --without-ada --without-cxx-binding \
+    --without-manpages --without-tests --enable-widec --enable-pc-files \
+    --with-pkg-config-libdir=/usr/lib/pkgconfig --with-terminfo-dirs=/usr/share/terminfo \
+    --disable-stripping
+  make
+}
+
+package() {
+  cd ncurses-$pkgver
+  make DESTDIR="$pkgdir" install
+  # non-wide aliases, like Arch: programs asking for -lncurses/-lcurses/-ltinfo get ncursesw
+  for lib in ncurses form panel menu; do
+    ln -s lib${lib}w.a "$pkgdir/usr/lib/lib${lib}.a"
+    ln -s ${lib}w.pc "$pkgdir/usr/lib/pkgconfig/${lib}.pc"
+  done
+  ln -s libncursesw.a "$pkgdir/usr/lib/libcurses.a"
+  ln -s libncursesw.a "$pkgdir/usr/lib/libtinfo.a"
+  ln -s ncursesw "$pkgdir/usr/include/ncurses"
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

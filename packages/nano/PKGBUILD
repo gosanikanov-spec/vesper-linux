@@ -1,0 +1,25 @@
+pkgname=nano
+pkgver=9.3
+pkgrel=1
+pkgdesc='Pico editor clone with enhancements'
+arch=(x86_64)
+url='https://www.nano-editor.org'
+license=(GPL-3.0-or-later)
+depends=(ncurses)
+backup=(etc/nanorc)
+source=("nano-$pkgver.tar.xz")
+sha256sums=('a9affc52c9596ee0682bcdd4ceb3c0b235eb221d83d733dfd9b0dff45897cb0d')
+
+build() {
+  cd nano-$pkgver
+  ./configure --prefix=/usr --sysconfdir=/etc --disable-nls --enable-utf8 --disable-libmagic
+  make
+}
+
+package() {
+  cd nano-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 doc/sample.nanorc "$pkgdir/etc/nanorc"
+  sed -i 's|^# include "/usr/share/nano/\*.nanorc"|include "/usr/share/nano/*.nanorc"|' "$pkgdir/etc/nanorc"
+  rm -rf "$pkgdir/usr/share/doc"
+}

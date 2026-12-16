@@ -1,0 +1,48 @@
+pkgname=grub
+pkgver=2.12
+pkgrel=2
+pkgdesc='GNU GRand Unified Bootloader (BIOS i386-pc and UEFI x86_64-efi)'
+arch=(x86_64)
+url='https://www.gnu.org/software/grub/'
+license=(GPL-3.0-or-later)
+depends=(bash xz)
+backup=(etc/default/grub etc/grub.d/40_custom)
+options=(!strip)
+source=("grub-$pkgver.tar.xz" grub.default)
+sha256sums=('f3c97391f7c4eaa677a78e090c7e97e6dc47b16f655f04683ebd37bef7fe0faa' SKIP)
+
+# Userspace tools are linked statically against musl (vesper-cc); the firmware
+# images themselves are freestanding code built with the plain host gcc.
+_configure() {
+  ../configure --prefix=/usr --sbindir=/usr/bin --sysconfdir=/etc --libdir=/usr/lib \
+    --disable-nls --disable-werror --disable-device-mapper --disable-libzfs \
+    --disable-grub-mount --disable-grub-mkfont --disable-grub-themes \
+    --enable-boot-time=no --with-bootdir=/boot --with-grubdir=grub \
+    TARGET_CC=gcc TARGET_OBJCOPY=objcopy TARGET_STRIP=strip TARGET_NM=nm TARGET_RANLIB=ranlib \
+    "$@"
+}
+
+prepare() {
+  cd grub-$pkgver
+  # missing from the 2.12 release tarball
+  echo 'depends bli part_gpt' > grub-core/extra_deps.lst
+}
+
+build() {
+  cd grub-$pkgver
+  # the boot images are size- and layout-sensitive freestanding code: no
+  # distribution CFLAGS/LDFLAGS may leak into them (same as Arch's PKGBUILD)
+  unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS MAKEFLAGS
+  mkdir -p build-pc build-efi
+  (cd build-pc  && _configure --with-platform=pc  --target=i386   && make)
+  (cd build-efi && _configure --with-platform=efi --target=x86_64 && make)
+}
+
+package() {
+  cd grub-$pkgver
+  make -C build-efi DESTDIR="$pkgdir" bashcompletiondir=/usr/share/bash-completion/completions install
+  make -C build-pc  DESTDIR="$pkgdir" bashcompletiondir=/usr/share/bash-completion/completions install
+  install -Dm644 "$srcdir/grub.default" "$pkgdir/etc/default/grub"
+  strip --strip-debug "$pkgdir"/usr/bin/* 2>/dev/null || true
+  rm -rf "$pkgdir/usr/share/info"
+}

@@ -1,0 +1,50 @@
+#!/bin/sh
+# /etc/rc.d/rc.sysinit - one-time system initialisation, run by init at boot
+. /usr/lib/vesper/rc.functions
+PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
+export PATH
+
+printf '\n\033[1;34m  Vesper Linux\033[0m booting...\n\n'
+
+# API filesystems
+mountpoint_q /proc || mount -t proc     -o nosuid,noexec,nodev proc /proc
+mountpoint_q /sys  || mount -t sysfs    -o nosuid,noexec,nodev sys  /sys
+mountpoint_q /dev  || mount -t devtmpfs -o mode=0755,nosuid     dev  /dev
+mountpoint_q /run  || mount -t tmpfs    -o mode=0755,nosuid,nodev run /run
+mkdir -p /dev/pts /dev/shm /run/lock
+mountpoint_q /dev/pts || mount -t devpts -o mode=0620,gid=5,nosuid,noexec devpts /dev/pts
+mountpoint_q /dev/shm || mount -t tmpfs  -o mode=1777,nosuid,nodev shm /dev/shm
+mountpoint_q /sys/fs/cgroup || mount -t cgroup2 -o nsdelegate cgroup2 /sys/fs/cgroup
+[ -d /sys/firmware/efi/efivars ] && ! mountpoint_q /sys/firmware/efi/efivars &&
+    mount -t efivarfs efivarfs /sys/firmware/efi/efivars
+ln -sf /proc/self/fd /dev/fd; ln -sf fd/0 /dev/stdin; ln -sf fd/1 /dev/stdout; ln -sf fd/2 /dev/stderr
+ok "Mounted API filesystems"
+
+# Device manager (populates /dev, loads firmware, handles hotplug)
+dm=/usr/lib/vesper/services/${DEVICE_MANAGER:-mdev}
+[ -x "$dm" ] || dm=/usr/lib/vesper/services/mdev
+"$dm" start
+
+# Root filesystem: check, then remount read-write (no-op on the live system)
+if [ "$(stat -f -c %T /)" != tmpfs ] && [ "$(stat -f -c %T /)" != ramfs ]; then
+    rootdev=$(awk '$2=="/"{print $1}' /proc/mounts | tail -n1)
+    [ -x /usr/bin/fsck ] && [ -b "$rootdev" ] && fsck -a -T "$rootdev" >/dev/null 2>&1
+    run "Remounted / read-write" mount -o remount,rw /
+fi
+run "Mounted local filesystems (fstab)" mount -a -t nonfs,nonfs4,nosmbfs,nocifs
+swapon -a >/dev/null 2>&1
+
+# Clock
+if [ -e /dev/rtc0 ]; then
+    if [ "$HARDWARECLOCK" = localtime ]; then hwclock -s -l; else hwclock -s -u; fi 2>/dev/null &&
+        ok "Set system clock from RTC"
+fi
+
+# Hostname, loopback, misc
+[ -s /etc/hostname ] && hostname -F /etc/hostname
+ip link set lo up 2>/dev/null
+: > /run/utmp; chgrp utmp /run/utmp 2>/dev/null; chmod 664 /run/utmp
+[ -e /var/log/wtmp ] || : > /var/log/wtmp
+[ -n "$KEYMAP" ] && loadkmap < "/usr/share/keymaps/$KEYMAP.bmap" 2>/dev/null
+dmesg -n 3
+ok "System initialised as $(hostname)"

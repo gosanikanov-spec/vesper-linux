@@ -1,0 +1,24 @@
+# Vesper Linux: the C library. Built with the host gcc (it *is* the libc).
+pkgname=musl
+pkgver=1.2.5
+pkgrel=1
+pkgdesc='Lightweight implementation of the C standard library'
+arch=(x86_64)
+url='https://musl.libc.org'
+license=(MIT)
+options=(staticlibs !strip)
+source=("musl-$pkgver.tar.gz")
+sha256sums=('a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4')
+
+build() {
+  cd musl-$pkgver
+  # static-only: every Vesper binary embeds libc, so no ld.so is needed at runtime
+  CC=gcc CFLAGS="-O2 -pipe" LDFLAGS="" ./configure --prefix=/usr --syslibdir=/usr/lib --disable-shared
+  make
+}
+
+package() {
+  cd musl-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYRIGHT "$pkgdir/usr/share/licenses/$pkgname/COPYRIGHT"
+}

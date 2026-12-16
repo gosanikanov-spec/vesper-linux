@@ -1,0 +1,27 @@
+pkgname=e2fsprogs
+pkgver=1.47.1
+pkgrel=1
+pkgdesc='Ext2/3/4 filesystem utilities'
+arch=(x86_64)
+url='https://e2fsprogs.sourceforge.net'
+license=(GPL-2.0-or-later)
+depends=(util-linux)
+backup=(etc/mke2fs.conf)
+source=("e2fsprogs-$pkgver.tar.xz")
+sha256sums=('5a33dc047fd47284bca4bb10c13cfe7896377ae3d01cb81a05d406025d99e0d1')
+
+build() {
+  cd e2fsprogs-$pkgver
+  ./configure --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --sysconfdir=/etc \
+    --disable-elf-shlibs --disable-nls --disable-uuidd --disable-fsck \
+    --disable-libblkid --disable-libuuid --disable-e2initrd-helper --disable-fuse2fs \
+    --with-crond-dir=no --with-systemd-unit-dir=no --with-udev-rules-dir=no --disable-e2scrub
+  make
+}
+
+package() {
+  cd e2fsprogs-$pkgver
+  make DESTDIR="$pkgdir" install install-libs
+  rm -f "$pkgdir"/usr/bin/{compile_et,mk_cmds} "$pkgdir"/usr/lib/*.a
+  rm -rf "$pkgdir"/usr/include "$pkgdir"/usr/lib/pkgconfig "$pkgdir"/usr/share/{et,ss}
+}

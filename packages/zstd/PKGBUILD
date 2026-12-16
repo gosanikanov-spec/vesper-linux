@@ -1,0 +1,24 @@
+pkgname=zstd
+pkgver=1.5.6
+pkgrel=1
+pkgdesc='Zstandard - Fast real-time compression algorithm'
+arch=(x86_64)
+url='https://facebook.github.io/zstd/'
+license=('BSD-3-Clause OR GPL-2.0-only')
+depends=(zlib xz)
+source=("zstd-$pkgver.tar.gz")
+sha256sums=('8c29e06cf42aacc1eafc4077ae2ec6c6fcb96a626157e0593d5e82a34fd403c1')
+
+build() {
+  cd zstd-$pkgver
+  make -C lib libzstd.a libzstd.pc PREFIX=/usr
+  make -C programs zstd HAVE_ZLIB=0 HAVE_LZMA=0 HAVE_LZ4=0 HAVE_THREAD=1
+}
+
+package() {
+  cd zstd-$pkgver
+  make -C lib DESTDIR="$pkgdir" PREFIX=/usr install-static install-includes install-pc
+  install -Dm755 programs/zstd "$pkgdir/usr/bin/zstd"
+  for l in zstdcat unzstd zstdmt; do ln -s zstd "$pkgdir/usr/bin/$l"; done
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

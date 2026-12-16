@@ -1,0 +1,11 @@
+##
+## Vesper Linux repository mirrorlist
+##
+
+## The installation medium and every installed system carry a full copy of the
+## [core] repository under /srv/vesper, so pacman works offline out of the box.
+Server = file:///srv/vesper/$repo/os/$arch
+
+## To use a repository served over the network (e.g. `out/repo` from the build
+## host shared with `python3 -m http.server`), add it above the local one:
+#Server = http://192.168.1.10:8000/$repo/os/$arch

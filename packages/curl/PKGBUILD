@@ -1,0 +1,27 @@
+pkgname=curl
+pkgver=8.11.1
+pkgrel=1
+pkgdesc='command line tool and library for transferring data with URLs'
+arch=(x86_64)
+url='https://curl.se'
+license=(MIT)
+depends=(openssl zlib zstd)
+source=("curl-$pkgver.tar.xz")
+sha256sums=('c7ca7db48b0909743eaef34250da02c19bc61d4f1dcedd6603f109409536ab56')
+
+build() {
+  cd curl-$pkgver
+  ./configure --prefix=/usr --disable-shared --enable-static \
+    --with-openssl --with-zlib --with-zstd \
+    --without-libpsl --without-brotli --without-libidn2 --without-nghttp2 --without-libssh2 \
+    --disable-ldap --disable-ldaps --disable-rtsp --disable-dict --disable-telnet --disable-tftp \
+    --disable-pop3 --disable-imap --disable-smtp --disable-gopher --disable-mqtt --disable-manual --disable-docs \
+    --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt --with-ca-path=/etc/ssl/certs
+  make
+}
+
+package() {
+  cd curl-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

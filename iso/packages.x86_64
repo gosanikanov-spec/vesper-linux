@@ -1,0 +1,7 @@
+# Packages installed into the live (installation) environment
+base
+linux
+nano
+dosfstools
+grub
+vesper-install-scripts

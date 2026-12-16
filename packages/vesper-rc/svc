@@ -1,0 +1,37 @@
+#!/bin/sh
+# svc - manage Vesper Linux services (the systemctl of vesper-rc)
+SERVICES=/usr/lib/vesper/services
+ENABLED=/etc/rc.d/enabled
+
+usage() {
+    cat <<USAGE
+usage: svc <command> [service]
+
+  list                 show all services and whether they are enabled/running
+  start|stop|restart   control a service now
+  status               show whether a service is running
+  enable|disable       start (or not) the service at boot
+USAGE
+    exit "${1:-0}"
+}
+
+need() { [ -n "$svc" ] || usage 1; [ -x "$SERVICES/$svc" ] || { echo "svc: no such service: $svc" >&2; exit 1; }; }
+
+cmd=$1 svc=$2
+case $cmd in
+    list)
+        for s in "$SERVICES"/*; do
+            n=${s##*/}
+            [ -e "$ENABLED/$n" ] && e=enabled || e=disabled
+            "$s" status >/dev/null 2>&1 && r='\033[1;32mrunning\033[0m' || r='\033[1;30mstopped\033[0m'
+            printf "%-16s %-9s $r\n" "$n" "$e"
+        done ;;
+    start|stop|restart|status)
+        need; exec "$SERVICES/$svc" "$cmd" ;;
+    enable)
+        need; ln -sf "$SERVICES/$svc" "$ENABLED/$svc" && echo "Enabled $svc." ;;
+    disable)
+        need; rm -f "$ENABLED/$svc" && echo "Disabled $svc." ;;
+    -h|--help|help|"") usage ;;
+    *) usage 1 ;;
+esac

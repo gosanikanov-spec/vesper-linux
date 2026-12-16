@@ -1,0 +1,6 @@
+post_install() {
+  # default services, like a fresh Arch install enabling the essentials
+  for s in mdev syslog network; do
+    [ -e /etc/rc.d/enabled/$s ] || ln -s /usr/lib/vesper/services/$s /etc/rc.d/enabled/$s
+  done
+}

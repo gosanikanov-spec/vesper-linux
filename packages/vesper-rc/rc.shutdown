@@ -1,0 +1,16 @@
+#!/bin/sh
+# /etc/rc.d/rc.shutdown - stop services and unmount, run by init on halt/reboot
+. /usr/lib/vesper/rc.functions
+printf '\n\033[1;34m  Vesper Linux\033[0m shutting down...\n'
+for s in $(ls -r /etc/rc.d/enabled 2>/dev/null); do
+    [ -x "/etc/rc.d/enabled/$s" ] && "/etc/rc.d/enabled/$s" stop
+done
+[ "$HARDWARECLOCK" = localtime ] && hwclock -w -l 2>/dev/null || hwclock -w -u 2>/dev/null
+run "Sending SIGTERM to processes" killall5 -15
+sleep 1
+killall5 -9
+swapoff -a 2>/dev/null
+sync
+run "Unmounting filesystems" umount -a -r -t notmpfs,nosysfs,noproc,nodevtmpfs,nodevpts,nocgroup2
+mount -o remount,ro / 2>/dev/null
+sync

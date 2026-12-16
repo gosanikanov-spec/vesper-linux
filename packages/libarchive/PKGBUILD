@@ -1,0 +1,25 @@
+pkgname=libarchive
+pkgver=3.7.7
+pkgrel=1
+pkgdesc='Multi-format archive and compression library (and bsdtar)'
+arch=(x86_64)
+url='https://libarchive.org/'
+license=(BSD-2-Clause)
+depends=(openssl xz zlib zstd)
+source=("libarchive-$pkgver.tar.xz")
+sha256sums=('879acd83c3399c7caaee73fe5f7418e06087ab2aaf40af3e99b9e29beb29faee')
+
+build() {
+  cd libarchive-$pkgver
+  ./configure --prefix=/usr --disable-shared --enable-static \
+    --with-zlib --with-lzma --with-zstd --with-openssl \
+    --without-bz2lib --without-lz4 --without-xml2 --without-expat --without-nettle \
+    --without-iconv --without-libb2 --disable-acl
+  make
+}
+
+package() {
+  cd libarchive-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
