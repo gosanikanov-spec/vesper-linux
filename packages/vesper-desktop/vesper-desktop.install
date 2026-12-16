@@ -1,0 +1,12 @@
+post_install() {
+  echo ">>> Run 'vesper-desktop-setup' as root to download Hyprland & co. through Nix."
+  echo ">>> Then log in as a regular user on tty1."
+}
+post_upgrade() {
+  echo ">>> Run 'vesper-desktop-setup' to update the desktop components."
+}
+pre_remove() {
+  rm -f /etc/rc.d/enabled/udev /etc/rc.d/enabled/seatd
+  sed -i 's/^DEVICE_MANAGER=.*/DEVICE_MANAGER="mdev"/' /etc/rc.conf
+  [ -e /etc/rc.d/enabled/mdev ] || ln -s /usr/lib/vesper/services/mdev /etc/rc.d/enabled/mdev
+}

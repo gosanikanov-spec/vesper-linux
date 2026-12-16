@@ -1,0 +1,28 @@
+pkgname=vesper-desktop
+pkgver=1.0
+pkgrel=1
+pkgdesc='Vesper Hyprland desktop: Tokyo Night themed (Omarchy-style) configs, session services and the Nix-based installer'
+arch=(any)
+license=(GPL-3.0-or-later LGPL-3.0-only)
+depends=(nix vesper-rc bash)
+install=vesper-desktop.install
+source=("plasma-workspace-wallpapers_5.27.11.orig.tar.xz"
+        desktop.nix vesper-desktop-setup service.udev service.seatd vesper-desktop.sh fonts.conf)
+sha256sums=('223c27fc68127afd6fc21d06ec11a3e37ce86e172375c906bda390474a4de50a' SKIP SKIP SKIP SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 desktop.nix "$pkgdir/usr/share/vesper-desktop/desktop.nix"
+  install -Dm755 vesper-desktop-setup "$pkgdir/usr/bin/vesper-desktop-setup"
+  install -Dm755 service.udev "$pkgdir/usr/lib/vesper/services/udev"
+  install -Dm755 service.seatd "$pkgdir/usr/lib/vesper/services/seatd"
+  install -Dm644 vesper-desktop.sh "$pkgdir/etc/profile.d/vesper-desktop.sh"
+  install -Dm644 fonts.conf "$pkgdir/etc/fonts/fonts.conf"
+  install -dm755 "$pkgdir/etc/skel/.config"
+  cp -rL "$startdir"/skel/. "$pkgdir/etc/skel/.config/"
+
+  # wallpaper: "Darkest Hour" by Risto Saukonpää, from KDE plasma-workspace-wallpapers (LGPL-3.0)
+  local wp=plasma-workspace-wallpapers-5.27.11
+  install -Dm644 $wp/DarkestHour/contents/images/2560x1600.jpg "$pkgdir/usr/share/backgrounds/vesper/darkest-hour.jpg"
+  install -Dm644 $wp/DarkestHour/metadata.json "$pkgdir/usr/share/backgrounds/vesper/darkest-hour.metadata.json"
+  install -Dm644 $wp/COPYING.LGPL3 "$pkgdir/usr/share/licenses/$pkgname/COPYING.LGPL3"
+}

@@ -1,8 +1,8 @@
 # Vesper Linux
 
 An x86_64 Linux distribution built **from source**, managed by **pacman**, with
-an Arch-style terminal experience. Nix runs alongside pacman, and Hyprland is
-available as the desktop.
+an Arch-style terminal experience. Nix runs alongside pacman, and an
+Omarchy-style Hyprland desktop (Tokyo Night) is one command away.
 
 ```
 Vesper Linux 6.18.68-vesper (tty1)
@@ -23,6 +23,7 @@ vesperiso login: root (automatic login)
 | Bootloader     | GRUB 2.12, BIOS and UEFI                                        |
 | Install tools  | `pacstrap`, `genfstab`, `vesper-chroot` (`arch-chroot`)         |
 | Extra packages | `nix` (Nix 2.36, multi-user daemon)                             |
+| Desktop        | `vesper-desktop`: Hyprland, waybar, wofi, mako, alacritty, hyprlock (via Nix) |
 
 The live ISO feels like Arch's: root is logged in automatically, the prompt is
 `[root@vesperiso ~]#`, and `/root/installation_guide` walks through the install.
@@ -78,6 +79,16 @@ svc enable nix-daemon
 nix run nixpkgs#hello
 ```
 
+## Hyprland desktop
+
+```bash
+pacman -S vesper-desktop
+vesper-desktop-setup          # fetches Hyprland & co. from the Nix binary cache
+```
+
+Log in as a regular user on tty1 and Hyprland starts. See
+[docs/desktop.md](docs/desktop.md) for the key bindings and how it works.
+
 ## Repository layout
 
 ```
@@ -86,7 +97,7 @@ config/                   sources, checksums, makepkg.conf, build order
 scripts/                  build stages
 packages/<name>/PKGBUILD  one directory per pacman package
 iso/                      live-ISO profile (package list, overlay, GRUB menu)
-docs/                     installation guide
+docs/                     installation guide, desktop guide
 ```
 
 ## Notes and limitations

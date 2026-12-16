@@ -1,0 +1,20 @@
+#!/bin/sh
+# udev: device manager for the desktop (eudev from the vesper-desktop Nix profile)
+. /usr/lib/vesper/rc.functions
+VD=/nix/var/nix/profiles/vesper-desktop
+case $1 in
+    start)
+        [ -x "$VD/bin/udevd" ] || { fail "udev: run vesper-desktop-setup first"; exec /usr/lib/vesper/services/mdev start; }
+        # graphics drivers are looked up in /run/opengl-driver by Nix-built programs
+        ln -sfn "$VD" /run/opengl-driver
+        echo > /proc/sys/kernel/hotplug 2>/dev/null
+        daemon_start udevd "$VD/bin/udevd"
+        sleep 0.2
+        "$VD/bin/udevadm" trigger --action=add --type=subsystems
+        "$VD/bin/udevadm" trigger --action=add --type=devices
+        "$VD/bin/udevadm" settle --timeout=30
+        ok "Started device manager (udev)" ;;
+    stop) daemon_stop udevd ;;
+    restart) "$0" stop; "$0" start ;;
+    status) daemon_status udevd ;;
+esac

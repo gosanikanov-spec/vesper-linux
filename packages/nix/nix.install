@@ -15,9 +15,12 @@ _nix_setup() {
   chgrp nixbld /nix/store
 
   # register the shipped closure in Nix's database and build the default profile
-  "$NIX_STORE_NIX/bin/nix-store" --load-db < /usr/share/nix/reginfo
-  "$NIX_STORE_NIX/bin/nix-env" -p /nix/var/nix/profiles/default -i "$NIX_STORE_NIX" >/dev/null
-  "$NIX_STORE_NIX/bin/nix-env" -p /nix/var/nix/profiles/default -i "$NIX_STORE_CACERT" >/dev/null
+  "$NIX_STORE_NIX/bin/nix-store" --load-db < /usr/share/nix/reginfo &&
+  "$NIX_STORE_NIX/bin/nix-env" --option sandbox false -p /nix/var/nix/profiles/default -i "$NIX_STORE_NIX" >/dev/null &&
+  "$NIX_STORE_NIX/bin/nix-env" --option sandbox false -p /nix/var/nix/profiles/default -i "$NIX_STORE_CACERT" >/dev/null || {
+    echo "error: setting up the Nix store failed; fix the problem and run 'pacman -S nix' again" >&2
+    return 1
+  }
   mkdir -p /root
   ln -sfn /nix/var/nix/profiles/default /root/.nix-profile
 
@@ -26,7 +29,7 @@ _nix_setup() {
 }
 
 post_install() {
-  _nix_setup
+  _nix_setup || return 1
   echo ">>> Nix is ready. Start the daemon with 'svc start nix-daemon' (enabled at boot)."
   echo ">>> Try: nix run nixpkgs#hello"
 }

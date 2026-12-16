@@ -36,7 +36,6 @@ pacman -r "$ROOTFS" --config "$conf" --cachedir "$WORK/build/iso-pkgcache" \
 msg "Applying airootfs overlay"
 cp -a "$TOPDIR/iso/airootfs/." "$ROOTFS/"
 cp "$TOPDIR/docs/installation.md" "$ROOTFS/root/installation_guide"
-ln -sf usr/bin/busybox "$ROOTFS/init"
 chmod 0750 "$ROOTFS/root"
 
 msg "Copying the [core] repository into the live root (/srv/vesper)"
@@ -55,7 +54,8 @@ rm -rf "$ISODIR"; mkdir -p "$ISODIR/boot/grub" "$OUTDIR"
 cp "$ROOTFS/boot/vmlinuz-linux" "$ISODIR/boot/vmlinuz-linux"
 cp "$TOPDIR/iso/grub/grub.cfg" "$ISODIR/boot/grub/grub.cfg"
 msg2 "packing initramfs (zstd)"
-(cd "$ROOTFS" && find . -mindepth 1 -path ./boot -prune -o -print0 |
+chmod 0755 "$ROOTFS"   # the archive's "." entry becomes the mode of / itself
+(cd "$ROOTFS" && find . -path ./boot -prune -o -print0 |
     cpio --null -o -H newc --quiet | zstd -T0 -19 -q) > "$ISODIR/boot/initramfs-live.img"
 msg2 "initramfs: $(du -h "$ISODIR/boot/initramfs-live.img" | cut -f1)"
 

@@ -1,0 +1,23 @@
+* {
+  font-family: "CaskaydiaMono Nerd Font", monospace;
+  font-size: 16px;
+}
+window {
+  margin: 0;
+  padding: 20px;
+  background-color: #1a1b26;
+  border: 2px solid #7aa2f7;
+  opacity: 0.97;
+}
+#input {
+  margin: 0 0 15px 0;
+  padding: 10px;
+  border: none;
+  background-color: #16161e;
+  color: #c0caf5;
+}
+#inner-box, #outer-box, #scroll { background-color: transparent; }
+#entry { padding: 6px 10px; border: none; }
+#entry:selected { background-color: #283457; }
+#text { color: #a9b1d6; }
+#text:selected { color: #7aa2f7; }

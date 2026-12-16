@@ -1,6 +1,6 @@
 pkgname=nix
 pkgver=2.36.1
-pkgrel=1
+pkgrel=3
 pkgdesc='The Nix package manager (multi-user, with nix-daemon), alongside pacman'
 arch=(x86_64)
 url='https://nixos.org/nix'

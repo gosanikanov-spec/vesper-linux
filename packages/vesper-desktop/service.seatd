@@ -1,0 +1,10 @@
+#!/bin/sh
+# seatd: hands GPU and input devices to the Wayland session (members of group "seat")
+. /usr/lib/vesper/rc.functions
+VD=/nix/var/nix/profiles/vesper-desktop
+case $1 in
+    start) daemon_start seatd "$VD/bin/seatd" -g seat && ok "Started seatd" ;;
+    stop)  daemon_stop seatd ;;
+    restart) "$0" stop; "$0" start ;;
+    status) daemon_status seatd ;;
+esac

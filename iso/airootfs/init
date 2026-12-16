@@ -1,0 +1,15 @@
+#!/usr/bin/busybox sh
+# Live-ISO early init: move the live root from the initramfs onto a real tmpfs
+# and switch_root into it. The initramfs ("rootfs") can never be pivot_root'ed,
+# which container/sandbox tools such as Nix's build sandbox need.
+export PATH=/usr/bin
+mount -t proc proc /proc
+mkdir -p /newroot
+mount -t tmpfs -o mode=0755,size=80% vesper-live /newroot
+for d in /* /.[!.]*; do
+    case $d in /newroot|/proc|/init|'/.[!.]*') continue ;; esac
+    cp -a "$d" /newroot/
+done
+mkdir -p /newroot/proc
+umount /proc
+exec switch_root /newroot /sbin/init

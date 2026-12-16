@@ -24,4 +24,5 @@ vesper-rc
 vesper-install-scripts
 grub
 nix
+vesper-desktop
 base

@@ -1,0 +1,53 @@
+#!/bin/bash
+#
+# vesper-desktop-setup - install (or update) the Hyprland desktop through Nix
+#
+set -euo pipefail
+PROFILE=/nix/var/nix/profiles/vesper-desktop
+EXPR=/usr/share/vesper-desktop/desktop.nix
+nixpkgs_arg=()
+
+msg() { printf '\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
+die() { printf '\033[1;31m==> ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+
+while (( $# )); do
+    case $1 in
+        --nixpkgs) nixpkgs_arg=(--arg nixpkgs "$2"); shift 2 ;;
+        -h|--help) echo "usage: vesper-desktop-setup [--nixpkgs <nix expression for a nixpkgs source>]"; exit 0 ;;
+        *) die "unknown option: $1" ;;
+    esac
+done
+
+(( EUID == 0 )) || die "run as root"
+[[ -x /nix/var/nix/profiles/default/bin/nix-env ]] || die "Nix is not set up (pacman -S nix)"
+. /etc/profile.d/nix.sh
+svc status nix-daemon >/dev/null || svc start nix-daemon
+
+msg "Fetching Hyprland and the desktop components through Nix (this downloads ~1.5 GiB)"
+nix-env -p "$PROFILE" -f "$EXPR" "${nixpkgs_arg[@]}" -i --remove-all
+
+msg "Configuring session services (udev, seatd)"
+sed -i 's/^DEVICE_MANAGER=.*/DEVICE_MANAGER="udev"/' /etc/rc.conf
+ln -sfn /usr/lib/vesper/services/udev /etc/rc.d/enabled/udev
+ln -sfn /usr/lib/vesper/services/seatd /etc/rc.d/enabled/seatd
+rm -f /etc/rc.d/enabled/mdev
+svc stop mdev >/dev/null 2>&1 || true
+svc start udev
+svc start seatd
+
+msg "Giving existing users the desktop configuration and the seat/video/input groups"
+for home in /home/*; do
+    [[ -d $home ]] || continue
+    user=${home##*/}
+    id "$user" >/dev/null 2>&1 || continue
+    for g in seat video input audio render; do addgroup "$user" "$g" 2>/dev/null || true; done
+    mkdir -p "$home/.config"
+    for dir in /etc/skel/.config/*; do
+        [[ -e $home/.config/${dir##*/} ]] || cp -r "$dir" "$home/.config/"
+    done
+    chown -R "$user:" "$home/.config"
+done
+
+"$PROFILE/bin/fc-cache" -f >/dev/null 2>&1 || true
+msg "Done. Log in as a regular user on tty1 and Hyprland starts automatically."
+msg "Press SUPER+K for the key bindings."
