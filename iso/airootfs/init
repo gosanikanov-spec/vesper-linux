@@ -14,5 +14,28 @@ for d in /* /.[!.]*; do
     cp -a "$d" /newroot/
 done
 mkdir -p /newroot/proc /newroot/dev
+
+# Graphical installer: the Nix closure (Calamares, cage, Qt) is a squashfs on
+# the boot medium. Find the medium (USB storage can take a few seconds to
+# appear), then mount the closure as a writable overlay on /nix.
+live=/newroot/var/lib/vesper-live
+mkdir -p /newroot/media/vesper "$live/nix-ro" "$live/nix-upper" "$live/nix-work" /newroot/nix
+found=
+for try in $(seq 1 30); do
+    for dev in /dev/sr* /dev/sd? /dev/vd? /dev/nvme?n? /dev/mmcblk? /dev/sd?[0-9] /dev/vd?[0-9]; do
+        [ -b "$dev" ] || continue
+        mount -t iso9660 -o ro "$dev" /newroot/media/vesper 2>/dev/null || continue
+        if [ -f /newroot/media/vesper/vesper/nix.sqfs ]; then found=$dev; break 2; fi
+        umount /newroot/media/vesper
+    done
+    sleep 0.5
+done
+if [ -n "$found" ] &&
+   mount -t squashfs -o ro,loop /newroot/media/vesper/vesper/nix.sqfs "$live/nix-ro" &&
+   mount -t overlay overlay -o "lowerdir=$live/nix-ro,upperdir=$live/nix-upper,workdir=$live/nix-work" /newroot/nix; then
+    echo "Vesper Linux: graphical installer found on $found"
+else
+    echo "Vesper Linux: graphical installer not available (console install only)"
+fi
 umount /proc
 exec switch_root /newroot /sbin/init

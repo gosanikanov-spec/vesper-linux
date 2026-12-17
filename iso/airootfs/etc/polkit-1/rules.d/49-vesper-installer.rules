@@ -1,0 +1,7 @@
+// Live installer: the installer runs as root, so let root use KPMcore's
+// partitioning helper without an authentication agent.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "root") {
+        return polkit.Result.YES;
+    }
+});

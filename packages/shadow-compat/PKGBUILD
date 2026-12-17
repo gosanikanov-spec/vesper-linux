@@ -1,0 +1,14 @@
+pkgname=shadow-compat
+pkgver=1.0
+pkgrel=2
+pkgdesc='useradd, usermod, userdel and groupadd for busybox systems (shadow-compatible options)'
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(bash busybox)
+source=(useradd usermod userdel groupadd)
+sha256sums=(SKIP SKIP SKIP SKIP)
+
+package() {
+  local t
+  for t in useradd usermod userdel groupadd; do install -Dm755 $t "$pkgdir/usr/bin/$t"; done
+}

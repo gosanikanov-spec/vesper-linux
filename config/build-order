@@ -21,6 +21,7 @@ busybox
 linux
 filesystem
 vesper-rc
+shadow-compat
 vesper-install-scripts
 grub
 limine

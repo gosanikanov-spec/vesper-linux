@@ -1,0 +1,35 @@
+#!/bin/bash
+# usermod - shadow-compatible subset on top of busybox (Vesper Linux)
+# supported: -a -G G1,G2 -p HASH -s SHELL -c COMMENT -L -U
+set -e
+append=0 groups= hash= shell= comment= lock= user=
+while (( $# )); do
+    case $1 in
+        -a|--append) append=1 ;;
+        -aG) append=1; groups=$2; shift ;;
+        -G|--groups) groups=$2; shift ;;
+        -p|--password) hash=$2; shift ;;
+        -s|--shell) shell=$2; shift ;;
+        -c|--comment) comment=$2; shift ;;
+        -L|--lock) lock=L ;;
+        -U|--unlock) lock=U ;;
+        -*) echo "usermod: unsupported option $1" >&2; exit 2 ;;
+        *) user=$1 ;;
+    esac
+    shift
+done
+grep -q "^$user:" /etc/passwd || { echo "usermod: user '$user' does not exist" >&2; exit 6; }
+set_field() { # file user fieldno value
+    awk -F: -v OFS=: -v u="$2" -v n="$3" -v v="$4" '$1==u{$n=v}1' "$1" > "$1.vesper-tmp" &&
+        cat "$1.vesper-tmp" > "$1" && rm -f "$1.vesper-tmp"
+}
+if [[ $groups ]]; then
+    IFS=, read -ra gl <<< "$groups"
+    for g in "${gl[@]}"; do [[ $g ]] && addgroup "$user" "$g" 2>/dev/null || true; done
+fi
+[[ $hash ]] && set_field /etc/shadow "$user" 2 "$hash"
+[[ $shell ]] && set_field /etc/passwd "$user" 7 "$shell"
+[[ $comment ]] && set_field /etc/passwd "$user" 5 "$comment"
+[[ $lock == L ]] && passwd -l "$user" >/dev/null
+[[ $lock == U ]] && passwd -u "$user" >/dev/null
+exit 0

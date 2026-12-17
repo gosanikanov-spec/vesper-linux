@@ -58,6 +58,23 @@ mkdir -p "$ISODIR/boot/limine" "$ISODIR/EFI/BOOT"
 cp "$TOPDIR/iso/limine/limine.conf" "$lim"/limine-bios.sys "$lim"/limine-bios-cd.bin \
    "$lim"/limine-uefi-cd.bin "$ISODIR/boot/limine/"
 cp "$lim/BOOTX64.EFI" "$ISODIR/EFI/BOOT/BOOTX64.EFI"
+# Graphical installer (Calamares): realise iso/installer.nix with Nix on the
+# build host and ship its closure as a squashfs, mounted at /nix by /init.
+NIX_BUILD=${NIX_BUILD:-$(command -v nix-build || true)}
+if [[ -n $NIX_BUILD && ${VESPER_NO_GUI_INSTALLER:-0} != 1 ]]; then
+    msg2 "building the graphical installer closure with Nix"
+    nixbin=$(dirname "$NIX_BUILD")
+    inst=$("$NIX_BUILD" --no-out-link "$TOPDIR/iso/installer.nix")
+    stage=$WORK/build/nix-stage
+    rm -rf "$stage"; mkdir -p "$stage/store" "$ISODIR/vesper"
+    "$nixbin/nix-store" -qR "$inst" | while read -r p; do cp -a "$p" "$stage/store/"; done
+    ln -s "$inst" "$stage/vesper-installer"
+    mksquashfs "$stage" "$ISODIR/vesper/nix.sqfs" -comp zstd -Xcompression-level 15 -quiet -noappend -all-root
+    rm -rf "$stage"
+    msg2 "installer closure: $(du -h "$ISODIR/vesper/nix.sqfs" | cut -f1)"
+else
+    msg2 "Nix not found on the build host: ISO without the graphical installer"
+fi
 msg2 "packing initramfs (zstd)"
 chmod 0755 "$ROOTFS"   # the archive's "." entry becomes the mode of / itself
 (cd "$ROOTFS" && find . -path ./boot -prune -o -print0 |

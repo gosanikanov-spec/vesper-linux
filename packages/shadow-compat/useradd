@@ -1,0 +1,43 @@
+#!/bin/bash
+# useradd - shadow-compatible front end to busybox adduser (Vesper Linux)
+# supported: -m -M -U -N -s SHELL -c COMMENT -d HOME -G G1,G2 -g GROUP -u UID -p HASH -r
+set -e
+shell=/bin/bash comment= home= groups= group= uid= hash= mkhome=0 system=0
+while (( $# )); do
+    case $1 in
+        -m|--create-home) mkhome=1 ;;
+        -M|--no-create-home) mkhome=0 ;;
+        -U|--user-group|-N|--no-user-group) ;;
+        -r|--system) system=1 ;;
+        -s|--shell) shell=$2; shift ;;
+        -c|--comment) comment=$2; shift ;;
+        -d|--home-dir) home=$2; shift ;;
+        -G|--groups) groups=$2; shift ;;
+        -g|--gid) group=$2; shift ;;
+        -u|--uid) uid=$2; shift ;;
+        -p|--password) hash=$2; shift ;;
+        -*) echo "useradd: unsupported option $1" >&2; exit 2 ;;
+        *) user=$1 ;;
+    esac
+    shift
+done
+[[ $user ]] || { echo "usage: useradd [options] LOGIN" >&2; exit 2; }
+args=(-D -s "$shell")
+[[ $comment ]] && args+=(-g "$comment")
+[[ $home ]] && args+=(-h "$home")
+[[ $uid ]] && args+=(-u "$uid")
+[[ $group ]] && args+=(-G "$group")
+(( mkhome )) || args+=(-H)
+if (( system )); then
+    args+=(-S)
+    # busybox puts system users in "nogroup" unless told otherwise: give them their own group
+    if [[ -z $group ]]; then
+        grep -q "^$user:" /etc/group || addgroup -S "$user"
+        args+=(-G "$user")
+    fi
+fi
+adduser "${args[@]}" "$user"
+IFS=, read -ra gl <<< "$groups"
+for g in "${gl[@]}"; do [[ $g ]] && addgroup "$user" "$g"; done
+[[ $hash ]] && usermod -p "$hash" "$user"
+exit 0

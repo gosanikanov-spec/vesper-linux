@@ -1,0 +1,8 @@
+#!/bin/bash
+# userdel - shadow-compatible front end to busybox deluser (-r removes the home directory)
+remove=0
+[[ $1 == -r || $1 == --remove ]] && { remove=1; shift; }
+home=$(awk -F: -v u="$1" '$1==u{print $6}' /etc/passwd)
+deluser "$1" || exit $?
+(( remove )) && [[ $home == /home/* ]] && rm -rf -- "$home"
+exit 0

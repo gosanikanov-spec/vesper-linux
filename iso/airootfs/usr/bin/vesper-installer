@@ -1,0 +1,58 @@
+#!/bin/bash
+#
+# vesper-installer - start the graphical installer (Calamares in the cage
+# kiosk compositor). Calamares and its dependencies come from the Nix
+# closure on the install medium, mounted at /nix.
+#
+I=/nix/vesper-installer
+if [[ ! -x $I/bin/calamares ]]; then
+    echo "The graphical installer is not available on this medium; see /root/installation_guide." >&2
+    exit 1
+fi
+[[ $EUID -eq 0 ]] || { echo "vesper-installer: run as root" >&2; exit 1; }
+
+# libinput needs udev: switch from mdev to eudev (rules shipped in the closure)
+if ! pidof udevd >/dev/null; then
+    eudev=$(dirname "$(dirname "$(readlink -f "$I/bin/udevd")")")
+    mkdir -p /run/udev/rules.d
+    for f in "$eudev"/var/lib/udev/rules.d/*.rules; do ln -sf "$f" /run/udev/rules.d/; done
+    svc stop mdev >/dev/null 2>&1
+    echo > /proc/sys/kernel/hotplug 2>/dev/null
+    "$I/bin/udevd" --daemon
+    "$I/bin/udevadm" trigger --action=add --type=subsystems
+    "$I/bin/udevadm" trigger --action=add --type=devices
+    "$I/bin/udevadm" settle --timeout=20
+fi
+
+# KPMcore (Calamares' partitioning) runs disk commands through a root helper
+# reached over the D-Bus system bus and authorized by polkit: start both.
+if [[ ! -S /run/dbus/system_bus_socket ]]; then
+    for u in messagebus polkituser; do
+        grep -q "^$u:" /etc/group || addgroup -S "$u"
+        grep -q "^$u:" /etc/passwd || adduser -S -D -H -h /var/empty -s /usr/bin/false -G "$u" "$u"
+    done
+    mkdir -p /run/dbus /run/polkit-1/actions /usr/share/polkit-1/actions
+    cp -fL "$I"/share/polkit-1/actions/*.policy /run/polkit-1/actions/
+    cp -fL "$I"/share/polkit-1/actions/org.kde.kpmcore.*.policy /usr/share/polkit-1/actions/
+    "$I/bin/dbus-daemon" --config-file=/etc/vesper-installer/dbus-system.conf
+    "$I/lib/polkit-1/polkitd" --no-debug > /var/log/vesper-polkitd.log 2>&1 &
+    sleep 1
+fi
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+
+export XDG_RUNTIME_DIR=/run/user/0
+mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
+export PATH="$PATH:$I/bin"
+# -X makes Calamares read /etc/calamares (settings, modules, branding)
+export XDG_CONFIG_DIRS=/etc
+export XDG_DATA_DIRS="/etc:$I/share:/usr/share"
+export FONTCONFIG_FILE=/etc/fonts/vesper-installer.conf
+export QT_QPA_PLATFORM=wayland
+export QT_PLUGIN_PATH="$I/lib/qt-6/plugins"
+export XCURSOR_PATH="$I/share/icons"
+# software rendering: works on every GPU, including ones without a driver yet
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+export QT_QUICK_BACKEND=software QSG_RHI_BACKEND=software QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+
+exec "$I/bin/seatd-launch" -- "$I/bin/cage" -s -- "$I/bin/calamares" -X "$@" \
+    > /var/log/vesper-installer.log 2>&1
