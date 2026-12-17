@@ -69,6 +69,13 @@ if [[ -n $NIX_BUILD && ${VESPER_NO_GUI_INSTALLER:-0} != 1 ]]; then
     rm -rf "$stage"; mkdir -p "$stage/store" "$ISODIR/vesper"
     "$nixbin/nix-store" -qR "$inst" | while read -r p; do cp -a "$p" "$stage/store/"; done
     ln -s "$inst" "$stage/vesper-installer"
+    # PATH for the installer: KPMcore's helper refuses any tool outside its
+    # compiled-in trusted prefixes, so those store dirs must come first on PATH
+    helper=$(find "$stage/store" -path '*kpmcore*/libexec/.kpmcore_externalcommand-wrapped' -print -quit)
+    strings -el -n 2 "$helper" | grep '^/nix/store/' | sort -u | while read -r pre; do
+        if [[ -d $stage/store/${pre#/nix/store/} ]]; then printf '%s/bin:%s/sbin:' "$pre" "$pre"; fi
+    done > "$stage/vesper-installer-path"
+    msg2 "trusted tool dirs: $(tr ':' '\n' < "$stage/vesper-installer-path" | grep -c bin)"
     mksquashfs "$stage" "$ISODIR/vesper/nix.sqfs" -comp zstd -Xcompression-level 15 -quiet -noappend -all-root
     rm -rf "$stage"
     msg2 "installer closure: $(du -h "$ISODIR/vesper/nix.sqfs" | cut -f1)"

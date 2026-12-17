@@ -42,7 +42,8 @@ export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
 
 export XDG_RUNTIME_DIR=/run/user/0
 mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
-export PATH="$PATH:$I/bin"
+# KPMcore's helper only trusts its own nixpkgs tool paths: put them first
+export PATH="$(cat /nix/vesper-installer-path 2>/dev/null)$PATH:$I/bin"
 # -X makes Calamares read /etc/calamares (settings, modules, branding)
 export XDG_CONFIG_DIRS=/etc
 export XDG_DATA_DIRS="/etc:$I/share:/usr/share"

@@ -1,6 +1,6 @@
 pkgname=busybox
 pkgver=1.37.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Core userland utilities (coreutils, findutils, grep, sed, awk, init, networking, ...)'
 arch=(x86_64)
 url='https://busybox.net'
@@ -27,6 +27,8 @@ prepare() {
   _bbcfg SHA1_HWACCEL n
   _bbcfg SHA256_HWACCEL n
   _bbcfg EXTRA_CFLAGS '""'
+  _bbcfg EXTRA_LDLIBS '"xcrypt"'      # yescrypt-capable crypt() from libxcrypt...
+  _bbcfg USE_BB_CRYPT n               # ...instead of busybox's own MD5/SHA-only crypt
   yes '' | make HOSTCC=gcc oldconfig >/dev/null
 }
 

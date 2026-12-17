@@ -17,6 +17,7 @@ e2fsprogs
 dosfstools
 nano
 pacman
+libxcrypt
 busybox
 linux
 filesystem

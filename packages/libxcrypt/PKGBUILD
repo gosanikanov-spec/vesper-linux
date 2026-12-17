@@ -1,0 +1,25 @@
+pkgname=libxcrypt
+pkgver=4.5.2
+pkgrel=1
+pkgdesc='Modern password hashing library (yescrypt, SHA-512, ...), linked into busybox login/passwd/su'
+arch=(x86_64)
+url='https://github.com/besser82/libxcrypt'
+license=(LGPL-2.1-or-later)
+source=("libxcrypt-$pkgver.tar.xz")
+sha256sums=('71513a31c01a428bccd5367a32fd95f115d6dac50fb5b60c779d5c7942aec071')
+
+# musl's own crypt() knows SHA-512 but not yescrypt, the default of current
+# installers (Calamares) and of Arch. Installed as libxcrypt.a, so it does not
+# clash with musl's libcrypt.a stub; busybox links it explicitly (-lxcrypt).
+build() {
+  cd libxcrypt-$pkgver
+  ./configure --prefix=/usr --disable-shared --enable-static --disable-werror \
+    --enable-hashes=strong,glibc --enable-obsolete-api=no --disable-failure-tokens
+  make
+}
+
+package() {
+  cd libxcrypt-$pkgver
+  install -Dm644 .libs/libcrypt.a "$pkgdir/usr/lib/libxcrypt.a"
+  install -Dm644 COPYING.LIB "$pkgdir/usr/share/licenses/$pkgname/COPYING.LIB"
+}

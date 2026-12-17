@@ -9,6 +9,9 @@ pkgs.buildEnv {
   name = "vesper-installer";
   paths = with pkgs; [
     calamares cage eudev seatd dbus polkit kdePackages.kpmcore
+    # KPMcore's root helper only runs tools from these exact nixpkgs store
+    # paths ("trusted prefixes"); NixOS has them system-wide, Vesper ships them here
+    e2fsprogs dosfstools util-linux
     kdePackages.qtwayland kdePackages.breeze-icons
     dejavu_fonts noto-fonts fontconfig
     grim
