@@ -23,6 +23,7 @@ filesystem
 vesper-rc
 vesper-install-scripts
 grub
+limine
 nix
 vesper-desktop
 base

@@ -1,0 +1,28 @@
+pkgname=limine
+pkgver=10.8.5
+pkgrel=1
+pkgdesc='Modern, advanced, portable, multiprotocol bootloader (BIOS and UEFI)'
+arch=(x86_64)
+url='https://limine-bootloader.org'
+license=(BSD-2-Clause)
+options=(!strip)
+source=("limine-$pkgver.tar.xz")
+sha256sums=('84e1e2789a0be980f791627da0e9b189b9ae95cf629acd1994992ba3dc275c5d')
+
+# The bootloader images are freestanding code built with the plain host gcc;
+# only the "limine" install utility is a Vesper userland program (vesper-cc).
+build() {
+  cd limine-$pkgver
+  ./configure --prefix=/usr \
+    --enable-bios --enable-bios-cd --enable-bios-pxe --enable-uefi-x86-64 --enable-uefi-cd \
+    CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy \
+    OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf \
+    CFLAGS_FOR_TARGET="-O2 -pipe" CPPFLAGS_FOR_TARGET="" LDFLAGS_FOR_TARGET=""
+  make
+}
+
+package() {
+  cd limine-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

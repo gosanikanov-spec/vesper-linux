@@ -4,12 +4,15 @@
 # which container/sandbox tools such as Nix's build sandbox need.
 export PATH=/usr/bin
 mount -t proc proc /proc
+mount -t devtmpfs dev /dev
+exec < /dev/console > /dev/console 2>&1
+echo "Vesper Linux: loading the live system into RAM..."
 mkdir -p /newroot
 mount -t tmpfs -o mode=0755,size=80% vesper-live /newroot
 for d in /* /.[!.]*; do
-    case $d in /newroot|/proc|/init|'/.[!.]*') continue ;; esac
+    case $d in /newroot|/proc|/dev|/init|'/.[!.]*') continue ;; esac
     cp -a "$d" /newroot/
 done
-mkdir -p /newroot/proc
+mkdir -p /newroot/proc /newroot/dev
 umount /proc
 exec switch_root /newroot /sbin/init

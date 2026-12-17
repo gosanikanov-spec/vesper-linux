@@ -50,9 +50,14 @@ cp -L "$REPODIR/core.files" "$ROOTFS/srv/vesper/core/os/x86_64/core.files"
 rm -rf "$ROOTFS/var/cache/pacman/pkg/"*
 
 msg "Building ISO tree"
-rm -rf "$ISODIR"; mkdir -p "$ISODIR/boot/grub" "$OUTDIR"
+rm -rf "$ISODIR"; mkdir -p "$ISODIR/boot" "$OUTDIR"
 cp "$ROOTFS/boot/vmlinuz-linux" "$ISODIR/boot/vmlinuz-linux"
-cp "$TOPDIR/iso/grub/grub.cfg" "$ISODIR/boot/grub/grub.cfg"
+# Limine: BIOS (El Torito + MBR) and UEFI (El Torito + GPT ESP) boot, from the limine package
+lim=$ROOTFS/usr/share/limine
+mkdir -p "$ISODIR/boot/limine" "$ISODIR/EFI/BOOT"
+cp "$TOPDIR/iso/limine/limine.conf" "$lim"/limine-bios.sys "$lim"/limine-bios-cd.bin \
+   "$lim"/limine-uefi-cd.bin "$ISODIR/boot/limine/"
+cp "$lim/BOOTX64.EFI" "$ISODIR/EFI/BOOT/BOOTX64.EFI"
 msg2 "packing initramfs (zstd)"
 chmod 0755 "$ROOTFS"   # the archive's "." entry becomes the mode of / itself
 (cd "$ROOTFS" && find . -path ./boot -prune -o -print0 |
@@ -60,6 +65,12 @@ chmod 0755 "$ROOTFS"   # the archive's "." entry becomes the mode of / itself
 msg2 "initramfs: $(du -h "$ISODIR/boot/initramfs-live.img" | cut -f1)"
 
 msg "Creating hybrid ISO image"
-grub-mkrescue -o "$OUTDIR/$iso_name" "$ISODIR" -- -volid "VESPER_$(date +%Y%m)" 2>&1 | grep -v '^xorriso\|^Drive current\|^Media\|^libisofs' || true
+xorriso -as mkisofs -quiet -R -r -J -V "VESPER_$(date +%Y%m)" \
+    -b boot/limine/limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
+    -hfsplus -apm-block-size 2048 \
+    --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part --efi-boot-image \
+    --protective-msdos-label "$ISODIR" -o "$OUTDIR/$iso_name"
+# make it bootable from a USB stick in BIOS mode too (hybrid MBR)
+"$ROOTFS/usr/bin/limine" bios-install "$OUTDIR/$iso_name" >/dev/null
 ln -sf "$iso_name" "$OUTDIR/vesper-latest-x86_64.iso"
 msg "Done: $OUTDIR/$iso_name ($(du -h "$OUTDIR/$iso_name" | cut -f1))"

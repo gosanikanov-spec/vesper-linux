@@ -20,7 +20,7 @@ vesperiso login: root (automatic login)
 | Userland       | busybox, bash 5.3, util-linux, e2fsprogs, dosfstools, nano      |
 | Package manager| **pacman 7.1** + makepkg; every package is a PKGBUILD in `packages/` |
 | Init           | busybox init + rc scripts, `svc` service manager (`vesper-rc`)  |
-| Bootloader     | GRUB 2.12, BIOS and UEFI                                        |
+| Bootloader     | Limine 10.8 on the ISO (BIOS + UEFI); GRUB 2.12 or Limine for installs |
 | Install tools  | `pacstrap`, `genfstab`, `vesper-chroot` (`arch-chroot`)         |
 | Extra packages | `nix` (Nix 2.36, multi-user daemon)                             |
 | Desktop        | `vesper-desktop`: Hyprland, waybar, wofi, mako, alacritty, hyprlock (via Nix) |
