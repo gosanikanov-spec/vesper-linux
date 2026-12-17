@@ -1,6 +1,6 @@
 pkgname=linux
 pkgver=6.18.68
-pkgrel=1
+pkgrel=2
 pkgdesc='The Linux kernel (LTS) configured for Vesper Linux, all drivers built in'
 arch=(x86_64)
 url='https://www.kernel.org'

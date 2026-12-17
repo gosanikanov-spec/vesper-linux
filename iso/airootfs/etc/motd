@@ -1,9 +1,9 @@
-To install [38;2;122;162;247mVesper Linux[0m follow the installation guide:
-  [1mless /root/installation_guide[0m
+To install [38;2;122;162;247mVesper Linux[0m follow the installation guide:
+  [1mless /root/installation_guide[0m
 
 Wired network interfaces are configured automatically with DHCP;
-check with [1mip addr[0m. Services are managed with [1msvc[0m (try [1msvc list[0m).
+check with [1mip addr[0m. Services are managed with [1msvc[0m (try [1msvc list[0m).
 
-The [1m[core][0m package repository is on this medium at /srv/vesper,
-so [1mpacman[0m and [1mpacstrap[0m work without a network connection.
+The [1m[core][0m package repository is on this medium at /srv/vesper,
+so [1mpacman[0m and [1mpacstrap[0m work without a network connection.
 
